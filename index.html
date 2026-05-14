@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MyLu & Lu - v16.8 Stable</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #1E293B; margin: 0; padding: 0; }
+        .hidden { display: none !important; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .search-input { width: 100%; padding: 1rem 1rem 1rem 3.5rem; border-radius: 1.5rem; background-color: white; border: 1px solid #E2E8F0; font-weight: 600; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); outline: none; }
+        .scroll-area { max-height: 280px; overflow-y: auto; padding-right: 5px; }
+        .scroll-area::-webkit-scrollbar { width: 4px; }
+        .scroll-area::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+        .input-compact { padding: 0.75rem 1rem; font-size: 0.85rem; border-radius: 1rem; background-color: #F1F5F9; font-weight: 600; border: 1px solid #E2E8F0; width: 100%; outline: none; }
+        .label-mini { font-size: 0.65rem; font-weight: 900; text-transform: uppercase; color: #94A3B8; margin-bottom: 0.2rem; display: block; margin-left: 0.4rem; }
+        .nav-active { background: black !important; color: white !important; }
+        .btn-main { padding: 1rem; border-radius: 1.2rem; font-weight: 900; text-transform: uppercase; font-size: 10px; transition: all 0.2s; flex: 1; text-align: center; }
+        .card-producto { background: white; padding: 1rem; border-radius: 1.5rem; border: 1px solid #F1F5F9; margin-bottom: 0.6rem; display: flex; justify-content: space-between; align-items: center; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+        
+        /* Estilos optimizados para el logo */
+        .logo-login { width: 120px; height: 120px; object-fit: contain; margin: 0 auto 1.5rem auto; }
+        .logo-header { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+    <div id="modal-confirm" class="modal-overlay hidden">
+        <div class="bg-white w-full max-w-xs rounded-[2.5rem] p-8 shadow-2xl text-center">
+            <div class="bg-red-50 text-red-500 w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4"><i data-lucide="alert-triangle"></i></div>
+            <h3 class="font-black uppercase text-xs tracking-widest mb-2 italic">¿Confirmar Acción?</h3>
+            <p id="modal-text" class="text-slate-400 text-[10px] font-bold leading-relaxed mb-6 italic"></p>
+            <div class="flex gap-3">
+                <button id="btn-modal-yes" class="btn-main bg-red-500 text-white shadow-lg">Confirmar</button>
+                <button onclick="document.getElementById('modal-confirm').classList.add('hidden')" class="btn-main bg-slate-100 text-slate-400">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <section id="view-login" class="min-h-screen flex items-center justify-center p-6 bg-slate-900">
+        <div class="bg-white w-full max-w-sm rounded-[3rem] p-10 shadow-2xl text-center">
+            <img src="logo.jpeg" alt="Logo MyLu & Lu" class="logo-login">
+            
+            <h1 class="text-3xl font-black italic uppercase mb-8">MyLu & Lu</h1>
+            <div class="space-y-4">
+                <input id="u" type="text" placeholder="Usuario" class="w-full p-5 bg-slate-100 rounded-2xl font-bold outline-none">
+                <input id="p" type="password" placeholder="Contraseña" class="w-full p-5 bg-slate-100 rounded-2xl font-bold outline-none">
+                <button onclick="App.iniciarSesion()" class="w-full bg-black text-white py-5 rounded-2xl font-black uppercase tracking-widest">Entrar</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-app" class="hidden max-w-xl mx-auto min-h-screen flex flex-col">
+        <header class="bg-white/90 backdrop-blur-md sticky top-0 z-40 px-6 py-4 border-b flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <img src="logo.jpeg" alt="Logo" class="logo-header">
+                <h1 class="font-black uppercase tracking-tighter text-sm italic">MyLu & Lu</h1>
+            </div>
+            <button onclick="location.reload()" class="bg-slate-100 p-2 rounded-xl text-slate-500"><i data-lucide="log-out" class="w-4 h-4"></i></button>
+        </header>
+
+        <main id="app-content" class="p-4 flex-1 pb-32"></main>
+        
+        <nav id="main-nav" class="fixed bottom-6 left-6 right-6 max-w-md mx-auto bg-white/95 border flex items-center justify-around p-2 rounded-[2.5rem] shadow-2xl z-50">
+            <button onclick="App.router('inv')" id="nav-inv" class="p-4 rounded-full text-slate-300"><i data-lucide="package"></i></button>
+            <button onclick="App.router('add')" id="nav-add" class="p-4 rounded-full text-slate-300"><i data-lucide="plus"></i></button>
+            <button onclick="App.router('cli')" id="nav-cli" class="p-4 rounded-full text-slate-300"><i data-lucide="dog"></i></button>
+            <button onclick="App.router('rep')" id="nav-rep" class="p-4 rounded-full text-slate-300"><i data-lucide="bar-chart-3"></i></button>
+            <button onclick="App.router('his')" id="nav-his" class="p-4 rounded-full text-slate-300"><i data-lucide="settings"></i></button>
+        </nav>
+    </section>
+
+    <script>
+        const CONFIG = { URL: 'https://dzseefrojtfxkvqjxmrl.supabase.co', KEY: 'sb_publishable_kmX7cKFQfflOH-cpuSHuVw_gsSNyD0n' };
+        const _db = supabase.createClient(CONFIG.URL, CONFIG.KEY);
+
+        const App = {
+            user: null, isAdmin: false,
+            store: { 
+                productos: [], parametros: [], clientes: [],
+                filtro: 'Todos', busqueda: '', busquedaCli: '',
+                reporteModo: 'hoy', 
+                fechaFiltro: new Date().toISOString().split('T')[0], 
+                mesFiltro: new Date().getMonth() + 1, 
+                añoFiltro: new Date().getFullYear(),
+                parametroFiltro: 'tipo',
+                categoriaPadreFiltro: 'Ropa'
+            },
+
+            iniciarSesion: function() {
+                const u = document.getElementById('u').value.trim().toLowerCase();
+                const p = document.getElementById('p').value;
+                if ((u === 'admin' && p === '1234') || (u === 'vendedor' && p === '5678')) {
+                    this.user = u; this.isAdmin = (u === 'admin');
+                    document.getElementById('view-login').classList.add('hidden');
+                    document.getElementById('view-app').classList.remove('hidden');
+                    if(!this.isAdmin) { 
+                        document.getElementById('nav-his').classList.add('hidden'); 
+                        document.getElementById('nav-add').classList.add('hidden'); 
+                    }
+                    this.router('inv');
+                }
+            },
+
+            router: async function(view, id = null) {
+                if (view === 'add' && !this.isAdmin) return this.router('inv');
+                const content = document.getElementById('app-content');
+                this.store.editID = id;
+                document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active'));
+                const navMap = { inv: 'inv', add: 'add', cli: 'cli', sale: 'inv', edit: 'inv', his: 'his', rep: 'rep', editCli: 'cli' };
+                document.getElementById('nav-' + navMap[view])?.classList.add('nav-active');
+                const { data: params } = await _db.from('parametros').select('*');
+                this.store.parametros = params || [];
+                if (view === 'inv') await this.renderInventario(content);
+                if (view === 'add') await this.renderFormulario(content);
+                if (view === 'cli') await this.renderClientes(content);
+                if (view === 'editCli') this.renderModificarCliente(content);
+                if (view === 'edit') this.renderAjusteStock(content);
+                if (view === 'sale') this.renderVentanaVenta(content);
+                if (view === 'his') this.renderConfiguracion(content);
+                if (view === 'rep') await this.renderReporteVentas(content);
+                lucide.createIcons();
+            },
+
+            renderClientes: async function(target) {
+                if (this.isAdmin) {
+                    target.innerHTML = `<div class="relative mb-5"><i data-lucide="search" class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300 w-5 h-5"></i><input type="text" id="bus-cli" placeholder="Buscar mascota o dueño..." class="search-input" value="${this.store.busquedaCli}" oninput="App.store.busquedaCli = this.value; App.filtrarClientes()"></div><div id="lista-clientes" class="space-y-2 scroll-area no-scrollbar" style="max-height: 70vh;"></div>`;
+                    const { data } = await _db.from('clientes').select('*').order('mascota');
+                    this.store.clientes = data || [];
+                    this.filtrarClientes();
+                    return;
+                }
+                target.innerHTML = `<div class="bg-white p-6 rounded-[2.5rem] border shadow-sm space-y-4"><div class="flex justify-between items-center mb-2"><h2 class="text-[10px] font-black uppercase text-slate-400 italic">Nueva Ficha de Mascota</h2><i data-lucide="dog" class="text-slate-300 w-4 h-4"></i></div><div class="grid grid-cols-2 gap-3"><div><label class="label-mini">Nombre Mascota</label><input id="c-mascota" type="text" class="input-compact" placeholder="Nombre"></div><div><label class="label-mini">Raza</label><select id="c-raza" class="input-compact bg-blue-50">${this.store.parametros.filter(p => p.tipo_parametro === 'raza').map(r => `<option value="${r.valor}">${r.valor}</option>`).join('') || '<option>Mestizo</option>'}</select></div></div><div class="grid grid-cols-2 gap-3"><div><label class="label-mini">Dueño</label><input id="c-dueno" type="text" class="input-compact" placeholder="Humano"></div><div><label class="label-mini">Teléfono</label><input id="c-telefono" type="tel" class="input-compact" placeholder="WhatsApp"></div></div><div class="grid grid-cols-2 gap-3"><div><label class="label-mini">Talla</label><select id="c-talla" class="input-compact"><option value="S">S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option></select></div><div><label class="label-mini">Cumpleaños</label><input id="c-cumpleanos" type="date" class="input-compact"></div></div><div><label class="label-mini">Foto URL</label><input id="c-foto" type="text" class="input-compact" placeholder="https://..."></div><button onclick="App.saveCliente()" class="w-full btn-main bg-black text-white mt-4 py-4">Registrar Mascota</button></div>`;
+            },
+
+            filtrarClientes: function() {
+                const lista = document.getElementById('lista-clientes'); if(!lista) return;
+                const fil = this.store.clientes.filter(c => (c.mascota + " " + (c.dueno || "")).toLowerCase().includes(this.store.busquedaCli.toLowerCase()));
+                lista.innerHTML = fil.length ? fil.map(c => `<div class="card-producto"><div class="text-left"><span class="text-[7px] font-black bg-blue-600 px-2 py-0.5 rounded text-white uppercase italic">${c.raza || 'Raza'}</span><h3 class="font-black text-xs uppercase text-slate-800 mt-1">${c.mascota}</h3><p class="text-[9px] font-bold text-slate-400 uppercase italic">Dueño: ${c.dueno || '---'}</p></div><button onclick="App.router('editCli', '${c.id}')" class="p-4 bg-slate-100 text-slate-400 rounded-2xl"><i data-lucide="edit-2" class="w-4 h-4"></i></button></div>`).join('') : '<p class="text-center py-10 text-slate-300 font-black text-[10px] italic">No se encontraron mascotas</p>';
+                lucide.createIcons();
+            },
+
+            renderModificarCliente: function(target) {
+                const c = this.store.clientes.find(x => x.id === this.store.editID);
+                target.innerHTML = `<div class="bg-white p-6 rounded-[2.5rem] border shadow-sm space-y-4"><h2 class="text-[10px] font-black uppercase text-slate-400 italic">Modificar Cliente</h2><div class="grid grid-cols-2 gap-3"><div><label class="label-mini">Nombre Mascota</label><input id="e-mascota" type="text" class="input-compact" value="${c.mascota}"></div><div><label class="label-mini">Raza</label><select id="e-raza" class="input-compact bg-blue-50">${this.store.parametros.filter(p => p.tipo_parametro === 'raza').map(r => `<option value="${r.valor}" ${c.raza === r.valor ? 'selected' : ''}>${r.valor}</option>`).join('')}</select></div></div><div class="grid grid-cols-2 gap-3"><div><label class="label-mini">Dueño</label><input id="e-dueno" type="text" class="input-compact" value="${c.dueno || ''}"></div><div><label class="label-mini">Teléfono</label><input id="e-telefono" type="tel" class="input-compact" value="${c.telefono || ''}"></div></div><button onclick="App.updateCliente()" class="w-full btn-main bg-black text-white mt-4 py-4">Actualizar Ficha</button><button onclick="App.borrarCliente('${c.id}')" class="w-full text-red-400 text-[9px] font-black uppercase italic">Eliminar Permanente</button></div>`;
+            },
+
+            updateCliente: async function() {
+                await _db.from('clientes').update({ mascota: document.getElementById('e-mascota').value, raza: document.getElementById('e-raza').value, dueno: document.getElementById('e-dueno').value, telefono: document.getElementById('e-telefono').value }).eq('id', this.store.editID);
+                this.router('cli');
+            },
+
+            borrarCliente: function(id) {
+                const modal = document.getElementById('modal-confirm');
+                document.getElementById('modal-text').innerText = "BORRAR FICHA DE MASCOTA.";
+                modal.classList.remove('hidden');
+                document.getElementById('btn-modal-yes').onclick = async () => {
+                    await _db.from('clientes').delete().eq('id', id);
+                    modal.classList.add('hidden'); this.router('cli');
+                };
+            },
+
+            saveCliente: async function() {
+                const mascota = document.getElementById('c-mascota').value.trim();
+                if(!mascota) return alert("Nombre obligatorio");
+                const { error } = await _db.from('clientes').insert([{ mascota: mascota, dueno: document.getElementById('c-dueno').value.trim(), telefono: document.getElementById('c-telefono').value.trim(), raza: document.getElementById('c-raza').value, talla: document.getElementById('c-talla').value, cumpleanos: document.getElementById('c-cumpleanos').value || null, foto_url: document.getElementById('c-foto').value.trim() || null }]);
+                if(error) return alert("Error al guardar");
+                alert("¡Mascota registrada!"); this.router('inv');
+            },
+
+            renderReporteVentas: async function(target) {
+                target.innerHTML = `<div class="text-center py-10 font-black text-slate-300 italic text-[10px]">Generando...</div>`;
+                const meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+                let query = _db.from('ventas').select('*, productos(tipo, linea, talla)').order('fecha', { ascending: false });
+                if (!this.isAdmin) {
+                    const d = new Date(); d.setHours(0,0,0,0); const h = new Date(); h.setHours(23,59,59,999);
+                    query = query.eq('vendedor', this.user).gte('fecha', d.toISOString()).lte('fecha', h.toISOString());
+                } else if (this.store.reporteModo === 'hoy') {
+                    const d = new Date(this.store.fechaFiltro + 'T00:00:00'); const h = new Date(this.store.fechaFiltro + 'T23:59:59');
+                    query = query.gte('fecha', d.toISOString()).lte('fecha', h.toISOString());
+                } else {
+                    const pD = new Date(this.store.añoFiltro, this.store.mesFiltro - 1, 1, 0, 0, 0); const uD = new Date(this.store.añoFiltro, this.store.mesFiltro, 0, 23, 59, 59);
+                    query = query.gte('fecha', pD.toISOString()).lte('fecha', uD.toISOString());
+                }
+                const { data } = await query;
+                let tV = 0, tU = 0, xMetodo = {};
+                data?.forEach(v => { tV += v.precio_venta; tU += v.utilidad; xMetodo[v.medio_pago] = (xMetodo[v.medio_pago] || 0) + v.precio_venta; });
+                target.innerHTML = `<div class="space-y-4">${this.isAdmin ? `<div class="flex gap-2 bg-white p-2 rounded-2xl border shadow-sm"><button onclick="App.store.reporteModo='hoy'; App.router('rep')" class="flex-1 py-2 rounded-xl text-[10px] font-black uppercase ${this.store.reporteModo === 'hoy' ? 'bg-black text-white' : 'bg-slate-100 text-slate-400'}">Día</button><button onclick="App.store.reporteModo='mes'; App.router('rep')" class="flex-1 py-2 rounded-xl text-[10px] font-black uppercase ${this.store.reporteModo === 'mes' ? 'bg-black text-white' : 'bg-slate-100 text-slate-400'}">Mes</button></div>` : ''}<div class="bg-white p-4 rounded-[2rem] border shadow-sm ${!this.isAdmin ? 'hidden' : ''}"><div class="${(this.isAdmin && this.store.reporteModo === 'mes') ? 'hidden' : ''}"><label class="label-mini">Filtrar Día</label><input type="date" value="${this.store.fechaFiltro}" onchange="App.store.fechaFiltro=this.value; App.router('rep')" class="input-compact font-bold"></div><div class="${(!this.isAdmin || this.store.reporteModo === 'hoy') ? 'hidden' : ''} space-y-2"><label class="label-mini">Mes</label><div class="flex gap-2"><select onchange="App.store.mesFiltro=this.value; App.router('rep')" class="flex-1 input-compact font-bold">${meses.map((m, i) => `<option value="${i+1}" ${this.store.mesFiltro == i+1 ? 'selected' : ''}>${m}</option>`).join('')}</select><select onchange="App.store.añoFiltro=this.value; App.router('rep')" class="w-1/3 input-compact font-bold">${[2025, 2026].map(a => `<option value="${a}" ${this.store.añoFiltro == a ? 'selected' : ''}>${a}</option>`).join('')}</select></div></div></div><div class="grid grid-cols-2 gap-3"><div class="bg-black p-5 rounded-[2.5rem] text-white"><p class="text-[8px] font-black uppercase opacity-40 italic mb-1">Total</p><p class="text-xl font-black">$${tV.toLocaleString()}</p></div><div class="${this.isAdmin ? 'bg-blue-600' : 'bg-amber-500'} p-5 rounded-[2.5rem] text-white"><p class="text-[8px] font-black uppercase opacity-40 italic mb-1">${this.isAdmin ? 'Utilidad' : 'Items'}</p><p class="text-xl font-black">${this.isAdmin ? '$'+tU.toLocaleString() : (data?.length || 0)}</p></div></div><div class="bg-white p-5 rounded-[2.5rem] border shadow-sm"><p class="text-[9px] font-black uppercase text-slate-400 mb-3 italic">Resumen por Pago</p><div class="space-y-2">${Object.entries(xMetodo).map(([m, v]) => `<div class="flex justify-between items-center text-[11px] font-bold"><span class="text-slate-500 uppercase">${m}</span><span class="bg-slate-100 px-3 py-1 rounded-full text-slate-700">$${v.toLocaleString()}</span></div>`).join('') || '<p class="text-[10px] text-slate-300 italic text-center">Sin ventas</p>'}</div></div><div class="space-y-2"><p class="text-[9px] font-black uppercase text-slate-400 ml-2 italic">Detalle de Ventas</p>${data?.map(v => `<div class="bg-white p-4 rounded-2xl border flex justify-between shadow-sm"><div><p class="text-[10px] font-black uppercase text-slate-800">${v.productos ? v.productos.tipo : 'Prod'}</p><p class="text-[8px] font-bold text-slate-400 uppercase italic">${v.medio_pago} • ${v.vendedor}</p></div><p class="font-black text-xs text-blue-600">$${v.precio_venta.toLocaleString()}</p></div>`).join('') || '<p class="text-center py-10 text-slate-300 font-bold uppercase text-[10px] italic">No hay ventas</p>'}</div></div>`;
+            },
+
+            renderConfiguracion: function(target) {
+                target.innerHTML = `<div class="space-y-6"><div class="bg-white p-7 rounded-[2.5rem] border shadow-sm space-y-5"><h2 class="text-[10px] font-black uppercase text-slate-400 italic">Agregar Parámetros</h2><div><label class="label-mini">Tipo de Lista</label><select id="p-tipo" onchange="App.store.parametroFiltro=this.value; App.router('his')" class="input-compact bg-blue-50"><option value="tipo" ${this.store.parametroFiltro === 'tipo' ? 'selected' : ''}>TIPO DE PRODUCTO</option><option value="linea" ${this.store.parametroFiltro === 'linea' ? 'selected' : ''}>LÍNEA / MARCA</option><option value="medio_pago" ${this.store.parametroFiltro === 'medio_pago' ? 'selected' : ''}>MEDIO DE PAGO</option><option value="raza" ${this.store.parametroFiltro === 'raza' ? 'selected' : ''}>RAZAS</option></select></div><div id="p-cat-box" class="${this.store.parametroFiltro !== 'tipo' ? 'hidden' : ''}"><label class="label-mini">Categoría Padre</label><select id="p-padre" onchange="App.store.categoriaPadreFiltro=this.value; App.renderListaParametrosActualizada()" class="input-compact bg-black text-white"><option value="Ropa" ${this.store.categoriaPadreFiltro === 'Ropa' ? 'selected' : ''}>Ropa</option><option value="Accesorios" ${this.store.categoriaPadreFiltro === 'Accesorios' ? 'selected' : ''}>Accesorios</option></select></div><div><label class="label-mini">Nombre</label><input id="p-val" type="text" class="input-compact"></div><button onclick="App.saveParameter()" class="w-full btn-main bg-black text-white py-4">Añadir</button></div><div class="bg-white p-5 rounded-[2.5rem] border shadow-sm"><h2 class="text-[10px] font-black uppercase text-slate-400 italic mb-4">Elementos</h2><div id="contenedor-lista-parametros" class="scroll-area">${this.getListaParametrosHTML(this.store.parametroFiltro)}</div></div><div class="bg-red-50 p-7 rounded-[2.5rem] border border-red-100 space-y-3"><h2 class="text-[10px] font-black uppercase text-red-400 italic">Zona de Peligro</h2><p class="text-[9px] font-bold text-red-300 leading-tight">Reiniciar la base de datos borrará productos y ventas.</p><button onclick="App.reiniciarBaseDatos()" class="w-full py-4 rounded-2xl bg-white text-red-500 text-[10px] font-black uppercase border border-red-100 shadow-sm">Borrar Todo el Sistema</button></div></div>`;
+            },
+
+            reiniciarBaseDatos: function() {
+                const modal = document.getElementById('modal-confirm');
+                document.getElementById('modal-text').innerText = "ESTO BORRARÁ PRODUCTOS Y VENTAS.";
+                modal.classList.remove('hidden');
+                document.getElementById('btn-modal-yes').onclick = async () => {
+                    await _db.from('ventas').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+                    await _db.from('productos').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+                    modal.classList.add('hidden');
+                    alert("Sistema Reiniciado"); this.router('inv');
+                };
+            },
+
+            confirmarVenta: async function(id, sA) {
+                const p = this.store.productos.find(x => x.id === id); await _db.from('productos').update({ stock: sA - 1 }).eq('id', id); await _db.from('ventas').insert([{ prod_id: id, precio_venta: p.precio, costo_unidad: p.costo, utilidad: p.precio - p.costo, medio_pago: document.getElementById('f-medio').value, vendedor: this.user }]); this.router('rep');
+            },
+
+            renderListaParametrosActualizada: function() { const cont = document.getElementById('contenedor-lista-parametros'); if(cont) cont.innerHTML = this.getListaParametrosHTML(this.store.parametroFiltro); lucide.createIcons(); },
+            getListaParametrosHTML: function(tipo) { const items = this.store.parametros.filter(p => tipo === 'tipo' ? (p.tipo_parametro === tipo && p.categoria_padre === this.store.categoriaPadreFiltro) : p.tipo_parametro === tipo); return items.map(p => `<div class="flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-100 mb-2"><div><p class="text-[7px] font-black text-slate-400 uppercase">${p.categoria_padre || ''}</p><p class="text-xs font-black text-slate-800 uppercase">${p.valor}</p></div><button onclick="App.borrarParametro('${p.id}', '${p.valor}')" class="p-2 text-red-300"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('') || '<p class="text-center py-4 text-slate-300 text-[10px] italic">Vacío</p>'; },
+            saveParameter: async function() { const val = document.getElementById('p-val').value.trim(); if(!val) return; await _db.from('parametros').insert([{ tipo_parametro: this.store.parametroFiltro, valor: val, categoria_padre: this.store.parametroFiltro === 'tipo' ? document.getElementById('p-padre').value : null }]); this.router('his'); },
+            borrarParametro: function(id, n) { const modal = document.getElementById('modal-confirm'); document.getElementById('modal-text').innerText = `¿Eliminar "${n}"?`; modal.classList.remove('hidden'); document.getElementById('btn-modal-yes').onclick = async () => { await _db.from('parametros').delete().eq('id', id); modal.classList.add('hidden'); this.router('his'); }; },
+
+            renderInventario: async function(target) {
+                target.innerHTML = `<div class="relative mb-5"><i data-lucide="search" class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-300 w-5 h-5"></i><input type="text" id="input-busqueda" placeholder="Buscar..." class="search-input" value="${this.store.busqueda}" oninput="App.store.busqueda = this.value; App.filtrarEnVivo()"></div><div class="flex gap-2 mb-5 overflow-x-auto pb-1 no-scrollbar">${['Todos', 'Ropa', 'Accesorios'].map(c => `<button onclick="App.store.filtro='${c}'; App.router('inv')" class="px-5 py-2.5 rounded-xl font-black text-[10px] uppercase border ${this.store.filtro === c ? 'bg-black text-white border-black' : 'bg-white text-slate-400 border-slate-100'}">${c}</button>`).join('')}</div><div id="lista-p" class="text-center py-10 text-slate-300 font-black text-[10px] uppercase italic">Cargando...</div>`;
+                const { data } = await _db.from('productos').select('*').order('created_at', { ascending: false }); this.store.productos = data || []; this.filtrarEnVivo();
+            },
+
+            filtrarEnVivo: function() {
+                const lista = document.getElementById('lista-p'); if(!lista) return;
+                const fil = this.store.productos.filter(p => (this.store.filtro === 'Todos' || p.categoria === this.store.filtro) && (p.tipo + " " + p.linea).toLowerCase().includes(this.store.busqueda.toLowerCase()));
+                lista.innerHTML = fil.length ? fil.map(p => `<div class="card-producto"><div class="text-left"><span class="text-[7px] font-black bg-slate-900 px-2 py-0.5 rounded text-white uppercase italic">T${p.talla}</span><h3 class="font-black text-xs uppercase text-slate-800 mt-1">${p.tipo} ${p.linea}</h3><p class="text-[10px] font-bold ${p.stock <= 0 ? 'text-red-500' : 'text-slate-400'} uppercase">${p.stock <= 0 ? 'SIN STOCK' : `Stock: ${p.stock} • $${Number(p.precio).toLocaleString()}`}</p></div><button onclick="App.validarAccion('${p.id}')" class="p-4 ${this.isAdmin ? 'bg-slate-100 text-slate-400' : 'bg-blue-600 text-white'} rounded-2xl shadow-sm"><i data-lucide="${this.isAdmin ? 'edit-3' : 'shopping-cart'}" class="w-5 h-5"></i></button></div>`).join('') : '<p class="py-10 text-slate-300 font-black text-[10px] italic">Sin resultados</p>';
+                lucide.createIcons();
+            },
+
+            validarAccion: function(id) { if (this.isAdmin) return this.router('edit', id); const p = this.store.productos.find(x => x.id === id); if (p && p.stock > 0) this.router('sale', id); },
+
+            renderFormulario: async function(target) {
+                target.innerHTML = `<div class="bg-white p-6 rounded-[2.5rem] border shadow-sm space-y-4"><h2 class="text-[10px] font-black uppercase text-slate-400 italic">Nuevo Producto</h2><div class="grid grid-cols-2 gap-3"><div><label class="label-mini">Categoría</label><select id="f-cat" onchange="App.updateTipoCombo(this.value)" class="input-compact bg-black text-white"><option value="Ropa">Ropa</option><option value="Accesorios">Accesorios</option></select></div><div><label class="label-mini">Talla</label><select id="f-talla" class="input-compact">${["XS","S","M","L","XL","N/A"].map(t=>`<option>${t}</option>`).join('')}</select></div></div><div class="grid grid-cols-2 gap-3"><div><label class="label-mini">Tipo</label><select id="f-tipo" class="input-compact bg-blue-50"></select></div><div><label class="label-mini">Línea</label><select id="f-linea" class="input-compact bg-blue-50">${this.store.parametros.filter(l => l.tipo_parametro === 'linea').map(l => `<option value="${l.valor}">${l.valor}</option>`).join('')}</select></div></div><div class="grid grid-cols-3 gap-3"><div><label class="label-mini">Costo</label><input id="f-costo" type="number" class="input-compact"></div><div><label class="label-mini">Venta</label><input id="f-precio" type="number" class="input-compact font-black bg-amber-50"></div><div><label class="label-mini">Stock</label><input id="f-stock" type="number" value="1" class="input-compact"></div></div><button onclick="App.saveNewProduct()" class="w-full btn-main bg-black text-white mt-2">Guardar Producto</button></div>`;
+                this.updateTipoCombo('Ropa');
+            },
+
+            updateTipoCombo: function(cat) { const s = document.getElementById('f-tipo'); if(s) s.innerHTML = this.store.parametros.filter(p => p.tipo_parametro === 'tipo' && p.categoria_padre === cat).map(t => `<option value="${t.valor}">${t.valor}</option>`).join(''); },
+            saveNewProduct: async function() { await _db.from('productos').insert([{ tipo: document.getElementById('f-tipo').value, linea: document.getElementById('f-linea').value, costo: parseFloat(document.getElementById('f-costo').value) || 0, precio: parseFloat(document.getElementById('f-precio').value) || 0, stock: parseInt(document.getElementById('f-stock').value) || 0, categoria: document.getElementById('f-cat').value, talla: document.getElementById('f-talla').value, nombre: document.getElementById('f-tipo').value + " " + document.getElementById('f-linea').value }]); this.router('inv'); },
+            renderVentanaVenta: function(target) { const p = this.store.productos.find(x => x.id === this.store.editID); target.innerHTML = `<div class="bg-white p-6 rounded-[2.5rem] border shadow-sm space-y-6"><div class="text-center"><p class="text-[10px] font-black text-slate-400 uppercase italic">Venta</p><h3 class="text-lg font-black uppercase text-slate-800">${p.tipo} ${p.linea}</h3></div><div class="bg-slate-50 p-6 rounded-2xl text-center"><div class="text-4xl font-black text-slate-900">$${Number(p.precio).toLocaleString()}</div></div><div><label class="label-mini">Pago</label><select id="f-medio" class="input-compact font-bold text-blue-600">${this.store.parametros.filter(pr => pr.tipo_parametro === 'medio_pago').map(m => `<option value="${m.valor}">${m.valor}</option>`).join('')}</select></div><button onclick="App.confirmarVenta('${p.id}', ${p.stock})" class="w-full btn-main bg-black text-white shadow-xl">Vender</button></div>`; },
+            renderAjusteStock: function(target) { const p = this.store.productos.find(x => x.id === this.store.editID); target.innerHTML = `<div class="bg-white p-6 rounded-[2.5rem] border shadow-sm space-y-5"><h2 class="text-[10px] font-black uppercase text-slate-400 italic">Ajuste</h2><div class="grid grid-cols-2 gap-4"><div><label class="label-mini">Precio</label><input id="f-precio" type="number" value="${p.precio}" class="input-compact"></div><div><label class="label-mini">Stock</label><input id="f-stock" type="number" value="${p.stock}" class="input-compact"></div></div><button onclick="App.updateQuick()" class="w-full btn-main bg-black text-white">Actualizar</button><button onclick="App.borrarProducto('${p.id}')" class="w-full text-red-400 text-[10px] font-black uppercase mt-2">Eliminar</button></div>`; },
+            updateQuick: async function() { await _db.from('productos').update({ precio: parseFloat(document.getElementById('f-precio').value), stock: parseInt(document.getElementById('f-stock').value) }).eq('id', this.store.editID); this.router('inv'); },
+            borrarProducto: function(id) { const modal = document.getElementById('modal-confirm'); document.getElementById('modal-text').innerText = "Eliminar permanentemente."; modal.classList.remove('hidden'); document.getElementById('btn-modal-yes').onclick = async () => { await _db.from('productos').delete().eq('id', id); modal.classList.add('hidden'); this.router('inv'); }; }
+        };
+        window.onload = () => lucide.createIcons();
+    </script>
+</body>
+</html>
